@@ -33,9 +33,7 @@ Integration regression checks:
 
 Additional consumer validation:
 
-- Repository: `sulaolab/perseus_512_96K`
-- Branch: `main`
-- Commit: `5201e7887f5dda33942076359a75042b66e4f7fc`
+- Consumer: the upstream audio project
 - Audio/TDM load-monitor reporting continued to run through the public API.
 
 Functional integration was validated. Absolute Timer2 frequency accuracy has not
