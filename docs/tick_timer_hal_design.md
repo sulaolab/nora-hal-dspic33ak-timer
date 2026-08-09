@@ -1,4 +1,4 @@
-# dsPIC33AK Tick Timer HAL Design
+# NORA Tick Timer HAL Design — dsPIC33AK backend
 
 ## Purpose
 

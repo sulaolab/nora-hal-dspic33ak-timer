@@ -1,4 +1,4 @@
-# dsPIC33AK High-Resolution Timer HAL Design
+# NORA High-Resolution Timer HAL Design — dsPIC33AK backend
 
 ## Purpose
 

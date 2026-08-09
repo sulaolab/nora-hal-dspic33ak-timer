@@ -1,9 +1,10 @@
 # nora-hal-dspic33ak-timer
 
-Small, readable Timer HAL for Microchip dsPIC33AK devices with the validated
-Timer1, Timer2, and interrupt-register layout — part of **NORA-HAL** (Native
-On-chip Resource Assistant), a HAL family whose public API is namespaced
-`nora_*` / `NORA_*`.
+**NORA-HAL** — *Native On-chip Resource Assistant*
+
+Small, readable Timer HAL for Microchip dsPIC33AK devices with the validated Timer1,
+Timer2, and interrupt-register layout — part of **NORA-HAL**, a HAL family whose public
+API is namespaced `nora_*` / `NORA_*`.
 
 > Want to run it on hardware first?
 > Start with [dspic33ak-hal-starter](https://github.com/sulaolab/dspic33ak-hal-starter),
@@ -53,7 +54,13 @@ same two headers.
 
 ## Status
 
-Current validation target:
+### Original module validation
+
+This is the validation the timer *logic* rests on. It was taken on the pre-NORA
+`dspic33ak_*` API; the NORA refresh renamed identifiers without changing behaviour,
+so it still applies byte-for-byte.
+
+Validation target:
 
 - Device: dsPIC33AK512MPS512
 - Compiler: XC-DSC v3.31.01
@@ -80,6 +87,20 @@ Integration regression checks in `dspic33ak-hal-starter`:
 
 Functional integration was validated. Absolute tick accuracy has not yet been
 independently characterized with oscilloscope or logic-analyzer measurement.
+
+### NORA refresh regression validation
+
+The NORA rename added no logic, so the check that matters is that nothing regressed.
+`dspic33ak-hal-starter` `docs/nora_hal_migration_analysis.md` §11e records a PASS run
+of all 11 NORA-ised modules on PKOB4 `020085204RYN000057` (dsPIC33AK512MPS512, Device
+ID `0xa77c`) on 2026-08-09.
+
+Scope, stated plainly: the tick timer is what every timeout in that run is measured
+against (I2C scan, console, CAN), and the 1 Hz heartbeat is the tick timer counting;
+the high-resolution timer is used for profiling. Neither has a dedicated accuracy
+measurement in that run, so the sentence above about oscilloscope characterisation
+still stands. There is no build or test in this repository — it is sources only; see
+[docs/nora_migration.md](docs/nora_migration.md) for the blob hashes.
 
 ## Supported Devices
 
