@@ -1,12 +1,20 @@
-# dspic33ak-hal-timer
+# nora-hal-dspic33ak-timer
+
+Small, readable Timer HAL for Microchip dsPIC33AK devices with the validated
+Timer1, Timer2, and interrupt-register layout — part of **NORA-HAL** (Native
+On-chip Resource Assistant), a HAL family whose public API is namespaced
+`nora_*` / `NORA_*`.
 
 > Want to run it on hardware first?
 > Start with [dspic33ak-hal-starter](https://github.com/sulaolab/dspic33ak-hal-starter),
-> which vendors validated snapshots of the dsPIC33AK HAL repositories and
+> which vendors validated snapshots of the NORA-HAL repositories and
 > provides a ready-to-build MPLAB X project for the dsPIC33AK Curiosity board.
 
-Small, readable Timer HAL for Microchip dsPIC33AK devices with the validated
-Timer1, Timer2, and interrupt-register layout.
+> **This repository is a published snapshot, not the development tree.** Every
+> file under `src/` is byte-identical to its counterpart in
+> `dspic33ak-hal-starter`, which is in turn byte-identical to the audio-board
+> project that runs these sources on hardware. Fixes flow *into* here from that
+> validated tree — see [docs/nora_migration.md](docs/nora_migration.md).
 
 This repository provides:
 
@@ -17,6 +25,31 @@ This repository provides:
 The goal is not to create a full timer framework, but to provide compact,
 explicit, easy-to-review timer building blocks for evaluation, FAE demos, and
 early software architecture experiments.
+
+## Naming
+
+The public API is `nora_*` / `NORA_*`. It replaces the `dspic33ak_*` /
+`DSPIC33AK_*` namespace this repository used before 2026-08, and **there are no
+compatibility aliases** — a consumer moving to this version renames its call
+sites. For this module the rename is the *only* change to the code:
+reverse-normalising the new sources reproduces the previous ones byte for byte,
+so no signature, no behaviour and no register access differs.
+
+The chip name survives in exactly two places, both deliberate:
+
+* **Implementation file names** carry a backend tag: `nora_tick_timer_dspic33ak.c`
+  is the dsPIC33AK backend of the processor-neutral `nora_tick_timer.h`. A second
+  processor would add `nora_tick_timer_<tag>.c` beside it, not a second header.
+* **Backend-private identifiers** inside those files (register-layer macros and
+  statics), which no caller sees.
+
+The tag is `_dspic33ak`, the device family this backend actually drives — not
+`_dspic33a`, which is the *core* family name (dsPIC33A) and one level too
+coarse. A dsPIC33CK backend would be tagged `_dspic33ck`: a different silicon
+family (dsPIC33**C**), and never abbreviated to `_dspic33c`. On dsPIC33CK there
+is no Timer1/Timer2 to drive at all — that family's timing comes from SCCP/MCCP —
+so a CK backend of this module would be a different implementation behind the
+same two headers.
 
 ## Status
 
@@ -29,9 +62,9 @@ Current validation target:
 - Validation branch: `hal-timer-integration`
 - Validation commit: `8feb1e82ca61073a6d81397e2c9095e3ea83fafe`
 - Standalone compile check:
-  - `src/dspic33ak_tick_timer.c` compiles for `33AK512MPS512` and
+  - `src/nora_tick_timer_dspic33ak.c` compiles for `33AK512MPS512` and
     `33AK128MC106`
-  - `src/dspic33ak_high_res_timer.c` compiles for `33AK512MPS512` and
+  - `src/nora_high_res_timer_dspic33ak.c` compiles for `33AK512MPS512` and
     `33AK128MC106`
 
 Integration regression checks in `dspic33ak-hal-starter`:
@@ -110,10 +143,10 @@ Out of scope:
 
 ```text
 src/
-  dspic33ak_tick_timer.c
-  dspic33ak_tick_timer.h
-  dspic33ak_high_res_timer.c
-  dspic33ak_high_res_timer.h
+  nora_tick_timer_dspic33ak.c
+  nora_tick_timer.h
+  nora_high_res_timer_dspic33ak.c
+  nora_high_res_timer.h
 docs/
   tick_timer_hal_design.md
   high_res_timer_hal_design.md
@@ -126,7 +159,7 @@ docs/
 3. Include the required public header.
 4. Supply the actual timer input clock in `timer_clk_hz`.
 5. Define `_T1Interrupt()` in the application and forward it to
-   `dspic33ak_tick_timer_irq_handler()` when using the tick timer.
+   `nora_tick_timer_irq_handler()` when using the tick timer.
 
 ## Basic Usage
 
@@ -136,22 +169,22 @@ Timer1 input clock to the tick HAL:
 ```c
 #include <xc.h>
 
-#include "dspic33ak_tick_timer.h"
+#include "nora_tick_timer.h"
 
-const dspic33ak_tick_timer_config_t tick_timer_config = {
+const nora_tick_timer_config_t tick_timer_config = {
     .timer_clk_hz = 100000000u,
-    .irq_priority = DSPIC33AK_TICK_TIMER_DEFAULT_IRQ_PRIORITY,
+    .irq_priority = NORA_TICK_TIMER_DEFAULT_IRQ_PRIORITY,
     .run_in_idle = false,
 };
 
-if (dspic33ak_tick_timer_init(&tick_timer_config) != DSPIC33AK_TICK_TIMER_OK) {
+if (nora_tick_timer_init(&tick_timer_config) != NORA_TICK_TIMER_OK) {
     while (1) {
         Nop();
     }
 }
 ```
 
-`DSPIC33AK_TICK_TIMER_DEFAULT_IRQ_PRIORITY` is a recommended convenience value
+`NORA_TICK_TIMER_DEFAULT_IRQ_PRIORITY` is a recommended convenience value
 for the 1 ms tick. It is not a hardware requirement; applications can pass any
 valid priority from 1 through 7 when their interrupt ordering requires it.
 
@@ -160,20 +193,20 @@ The application owns the Timer1 interrupt vector and forwards it to the HAL:
 ```c
 void __attribute__((interrupt, context)) _T1Interrupt(void)
 {
-    dspic33ak_tick_timer_irq_handler();
+    nora_tick_timer_irq_handler();
 }
 ```
 
 Timeout users can pass the getter directly:
 
 ```c
-.get_ms = dspic33ak_tick_timer_get_ms,
+.get_ms = nora_tick_timer_get_ms,
 ```
 
 Use unsigned-difference timing for wraparound-safe intervals:
 
 ```c
-uint32_t now = dspic33ak_tick_timer_get_ms();
+uint32_t now = nora_tick_timer_get_ms();
 if ((uint32_t)(now - previous) >= interval_ms) {
     previous = now;
 }
@@ -184,15 +217,15 @@ The high-resolution counter is initialized separately:
 ```c
 #include <xc.h>
 
-#include "dspic33ak_high_res_timer.h"
+#include "nora_high_res_timer.h"
 
-const dspic33ak_high_res_timer_config_t high_res_timer_config = {
+const nora_high_res_timer_config_t high_res_timer_config = {
     .timer_clk_hz = 100000000u,
     .run_in_idle = false,
 };
 
-if (dspic33ak_high_res_timer_init(&high_res_timer_config) !=
-    DSPIC33AK_HIGH_RES_TIMER_OK) {
+if (nora_high_res_timer_init(&high_res_timer_config) !=
+    NORA_HIGH_RES_TIMER_OK) {
     while (1) {
         Nop();
     }
@@ -203,59 +236,59 @@ For ISR profiling, store raw counts in the ISR and convert later:
 
 ```c
 /* ISR or measured path */
-uint32_t start_count = dspic33ak_high_res_timer_get_count();
+uint32_t start_count = nora_high_res_timer_get_count();
 
 /* measured work */
 
 uint32_t elapsed_count =
-    dspic33ak_high_res_timer_elapsed_count(start_count);
+    nora_high_res_timer_elapsed_count(start_count);
 
 /* Foreground/status path */
 uint32_t elapsed_us_x10 =
-    dspic33ak_high_res_timer_count_to_us_x10(elapsed_count);
+    nora_high_res_timer_count_to_us_x10(elapsed_count);
 ```
 
 ## API Summary
 
 Tick timer:
 
-- `DSPIC33AK_TICK_TIMER_DEFAULT_IRQ_PRIORITY` - recommended convenience value
-  for `dspic33ak_tick_timer_config_t.irq_priority`.
-- `dspic33ak_tick_timer_init()` - validate config, select prescaler, configure
+- `NORA_TICK_TIMER_DEFAULT_IRQ_PRIORITY` - recommended convenience value
+  for `nora_tick_timer_config_t.irq_priority`.
+- `nora_tick_timer_init()` - validate config, select prescaler, configure
   Timer1, clear the counter, enable the interrupt, and start Timer1.
-- `dspic33ak_tick_timer_deinit()` - disable the interrupt, stop Timer1, clear
+- `nora_tick_timer_deinit()` - disable the interrupt, stop Timer1, clear
   Timer1 registers, clear the millisecond counter, and mark the HAL
   uninitialized.
-- `dspic33ak_tick_timer_is_present()` - return whether the required Timer1 SFRs
+- `nora_tick_timer_is_present()` - return whether the required Timer1 SFRs
   and interrupt symbols are present at compile time.
-- `dspic33ak_tick_timer_is_initialized()` - return the internal initialized
+- `nora_tick_timer_is_initialized()` - return the internal initialized
   state.
-- `dspic33ak_tick_timer_get_ms()` - return the current millisecond counter, or
+- `nora_tick_timer_get_ms()` - return the current millisecond counter, or
   0 before successful init and after deinit.
-- `dspic33ak_tick_timer_irq_handler()` - clear the Timer1 interrupt flag and
+- `nora_tick_timer_irq_handler()` - clear the Timer1 interrupt flag and
   increment the millisecond counter.
 
 High-resolution timer:
 
-- `dspic33ak_high_res_timer_init()` - configure Timer2 as a 32-bit free-running
+- `nora_high_res_timer_init()` - configure Timer2 as a 32-bit free-running
   counter and start it.
-- `dspic33ak_high_res_timer_deinit()` - stop Timer2, clear Timer2 registers, and
+- `nora_high_res_timer_deinit()` - stop Timer2, clear Timer2 registers, and
   mark the HAL uninitialized.
-- `dspic33ak_high_res_timer_is_present()` - return whether the required Timer2
+- `nora_high_res_timer_is_present()` - return whether the required Timer2
   SFRs and interrupt symbols are present at compile time.
-- `dspic33ak_high_res_timer_is_initialized()` - return the internal initialized
+- `nora_high_res_timer_is_initialized()` - return the internal initialized
   state.
-- `dspic33ak_high_res_timer_get_count()` - return the raw Timer2 count, or 0
+- `nora_high_res_timer_get_count()` - return the raw Timer2 count, or 0
   before successful init and after deinit.
-- `dspic33ak_high_res_timer_elapsed_count()` - return wraparound-safe raw count
+- `nora_high_res_timer_elapsed_count()` - return wraparound-safe raw count
   elapsed from a saved start count.
-- `dspic33ak_high_res_timer_count_to_us()` - convert raw counts to integer
+- `nora_high_res_timer_count_to_us()` - convert raw counts to integer
   microseconds, saturating to `UINT32_MAX` on overflow.
-- `dspic33ak_high_res_timer_count_to_us_x10()` - convert raw counts to 0.1 us
+- `nora_high_res_timer_count_to_us_x10()` - convert raw counts to 0.1 us
   units, saturating to `UINT32_MAX` on overflow.
-- `dspic33ak_high_res_timer_elapsed_us()` - return elapsed time from a saved
+- `nora_high_res_timer_elapsed_us()` - return elapsed time from a saved
   count in integer microseconds.
-- `dspic33ak_high_res_timer_elapsed_us_x10()` - return elapsed time from a saved
+- `nora_high_res_timer_elapsed_us_x10()` - return elapsed time from a saved
   count in 0.1 us units.
 
 ## Timer Ownership
@@ -263,7 +296,7 @@ High-resolution timer:
 Timer1 is reserved by the tick HAL after successful init.
 
 The HAL does not define `_T1Interrupt()`. Consumer projects must provide the
-interrupt vector and call `dspic33ak_tick_timer_irq_handler()` from it.
+interrupt vector and call `nora_tick_timer_irq_handler()` from it.
 
 Timer2 is reserved by the high-resolution timer HAL after successful init. This
 HAL does not enable Timer2 interrupts and does not define `_T2Interrupt()`.

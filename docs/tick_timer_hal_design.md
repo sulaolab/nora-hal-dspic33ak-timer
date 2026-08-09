@@ -41,20 +41,20 @@ independently characterized with oscilloscope or logic-analyzer measurement.
 ## Public API
 
 ```c
-#define DSPIC33AK_TICK_TIMER_DEFAULT_IRQ_PRIORITY   4u
+#define NORA_TICK_TIMER_DEFAULT_IRQ_PRIORITY   4u
 
-dspic33ak_tick_timer_status_t dspic33ak_tick_timer_init(
-    const dspic33ak_tick_timer_config_t *config);
+nora_tick_timer_status_t nora_tick_timer_init(
+    const nora_tick_timer_config_t *config);
 
-dspic33ak_tick_timer_status_t dspic33ak_tick_timer_deinit(void);
+nora_tick_timer_status_t nora_tick_timer_deinit(void);
 
-bool dspic33ak_tick_timer_is_present(void);
+bool nora_tick_timer_is_present(void);
 
-bool dspic33ak_tick_timer_is_initialized(void);
+bool nora_tick_timer_is_initialized(void);
 
-uint32_t dspic33ak_tick_timer_get_ms(void);
+uint32_t nora_tick_timer_get_ms(void);
 
-void dspic33ak_tick_timer_irq_handler(void);
+void nora_tick_timer_irq_handler(void);
 ```
 
 No legacy `systick_*` compatibility wrappers are provided. `SysTick` is a
@@ -67,14 +67,14 @@ typedef struct {
     uint32_t timer_clk_hz;
     uint8_t irq_priority;
     bool run_in_idle;
-} dspic33ak_tick_timer_config_t;
+} nora_tick_timer_config_t;
 ```
 
 `timer_clk_hz` is the actual clock seen by Timer1. The HAL does not know or
 configure PLLs, CLKGENs, or board clock routing.
 
 `irq_priority` must be 1 through 7. Priority 0 and values above 7 are rejected.
-`DSPIC33AK_TICK_TIMER_DEFAULT_IRQ_PRIORITY` provides the recommended convenience
+`NORA_TICK_TIMER_DEFAULT_IRQ_PRIORITY` provides the recommended convenience
 value used by the starter integration; applications can supply another valid
 priority when needed.
 
@@ -109,7 +109,7 @@ The application owns the vector and forwards it:
 ```c
 void __attribute__((interrupt, context)) _T1Interrupt(void)
 {
-    dspic33ak_tick_timer_irq_handler();
+    nora_tick_timer_irq_handler();
 }
 ```
 
@@ -119,7 +119,7 @@ provides an ISR-processing hook, while the application/project owns the vector.
 ## Prescaler and Period Calculation
 
 The tick rate is fixed at 1000 Hz. This keeps
-`dspic33ak_tick_timer_get_ms()` semantically simple and suitable for timeout
+`nora_tick_timer_get_ms()` semantically simple and suitable for timeout
 callbacks.
 
 Prescaler candidates:
@@ -146,7 +146,7 @@ PR1 = 99999
 
 ## Error Handling
 
-`dspic33ak_tick_timer_init()` rejects:
+`nora_tick_timer_init()` rejects:
 
 - `config == NULL`
 - `timer_clk_hz == 0`
@@ -159,18 +159,18 @@ PR1 = 99999
 If init fails, Timer1 registers are not modified by this HAL's configuration
 sequence.
 
-`dspic33ak_tick_timer_deinit()` returns
-`DSPIC33AK_TICK_TIMER_ERR_NOT_INITIALIZED` if called before successful init.
+`nora_tick_timer_deinit()` returns
+`NORA_TICK_TIMER_ERR_NOT_INITIALIZED` if called before successful init.
 
 ## Counter Semantics
 
 The internal counter is a volatile `uint32_t` millisecond counter. The
 initialized flag is also volatile because it is written by normal code and read
 from the interrupt handler. The counter is cleared on successful init and
-increments in `dspic33ak_tick_timer_irq_handler()`.
+increments in `nora_tick_timer_irq_handler()`.
 
-Before successful init and after deinit, `dspic33ak_tick_timer_get_ms()` returns
-0. `dspic33ak_tick_timer_deinit()` stops Timer1, clears the Timer1 registers,
+Before successful init and after deinit, `nora_tick_timer_get_ms()` returns
+0. `nora_tick_timer_deinit()` stops Timer1, clears the Timer1 registers,
 clears the millisecond counter, and marks the HAL uninitialized.
 
 Users should compare times with unsigned subtraction:
@@ -182,7 +182,7 @@ if ((uint32_t)(now - previous) >= interval_ms) {
 ```
 
 On XC-DSC v3.31.01 with `-O2` for dsPIC33AK512MPS512,
-`dspic33ak_tick_timer_get_ms()` was checked as generated assembly and reads the
+`nora_tick_timer_get_ms()` was checked as generated assembly and reads the
 counter with a single `mov.l`.
 
 ## Known Follow-Up

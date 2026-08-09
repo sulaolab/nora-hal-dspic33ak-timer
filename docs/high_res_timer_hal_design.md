@@ -43,26 +43,26 @@ measurement.
 ## Public API
 
 ```c
-dspic33ak_high_res_timer_status_t dspic33ak_high_res_timer_init(
-    const dspic33ak_high_res_timer_config_t *config);
+nora_high_res_timer_status_t nora_high_res_timer_init(
+    const nora_high_res_timer_config_t *config);
 
-dspic33ak_high_res_timer_status_t dspic33ak_high_res_timer_deinit(void);
+nora_high_res_timer_status_t nora_high_res_timer_deinit(void);
 
-bool dspic33ak_high_res_timer_is_present(void);
+bool nora_high_res_timer_is_present(void);
 
-bool dspic33ak_high_res_timer_is_initialized(void);
+bool nora_high_res_timer_is_initialized(void);
 
-uint32_t dspic33ak_high_res_timer_get_count(void);
+uint32_t nora_high_res_timer_get_count(void);
 
-uint32_t dspic33ak_high_res_timer_elapsed_count(uint32_t start_count);
+uint32_t nora_high_res_timer_elapsed_count(uint32_t start_count);
 
-uint32_t dspic33ak_high_res_timer_count_to_us(uint32_t count);
+uint32_t nora_high_res_timer_count_to_us(uint32_t count);
 
-uint32_t dspic33ak_high_res_timer_count_to_us_x10(uint32_t count);
+uint32_t nora_high_res_timer_count_to_us_x10(uint32_t count);
 
-uint32_t dspic33ak_high_res_timer_elapsed_us(uint32_t start_count);
+uint32_t nora_high_res_timer_elapsed_us(uint32_t start_count);
 
-uint32_t dspic33ak_high_res_timer_elapsed_us_x10(uint32_t start_count);
+uint32_t nora_high_res_timer_elapsed_us_x10(uint32_t start_count);
 ```
 
 ## Config
@@ -71,7 +71,7 @@ uint32_t dspic33ak_high_res_timer_elapsed_us_x10(uint32_t start_count);
 typedef struct {
     uint32_t timer_clk_hz;
     bool run_in_idle;
-} dspic33ak_high_res_timer_config_t;
+} nora_high_res_timer_config_t;
 ```
 
 `timer_clk_hz` is the actual clock seen by Timer2. The HAL does not know or
@@ -130,28 +130,28 @@ counter cycle.
 
 ## Error Handling
 
-`dspic33ak_high_res_timer_init()` rejects:
+`nora_high_res_timer_init()` rejects:
 
 - `config == NULL`
 - `timer_clk_hz == 0`
 - devices where the required Timer2 SFRs or interrupt symbols are not present
   at compile time
 
-`dspic33ak_high_res_timer_deinit()` returns
-`DSPIC33AK_HIGH_RES_TIMER_ERR_NOT_INITIALIZED` if called before successful init.
+`nora_high_res_timer_deinit()` returns
+`NORA_HIGH_RES_TIMER_ERR_NOT_INITIALIZED` if called before successful init.
 
 ## Getter Semantics
 
 Before successful init and after deinit:
 
-- `dspic33ak_high_res_timer_get_count()` returns 0.
-- `dspic33ak_high_res_timer_elapsed_count()` returns 0.
+- `nora_high_res_timer_get_count()` returns 0.
+- `nora_high_res_timer_elapsed_count()` returns 0.
 - conversion helpers return 0 because the stored Timer2 clock is 0.
 
 After successful init:
 
-- `dspic33ak_high_res_timer_get_count()` returns the raw Timer2 count.
-- `dspic33ak_high_res_timer_elapsed_count(start)` returns `TMR2 - start`.
+- `nora_high_res_timer_get_count()` returns the raw Timer2 count.
+- `nora_high_res_timer_elapsed_count(start)` returns `TMR2 - start`.
 - conversion helpers truncate integer results and saturate to `UINT32_MAX` if
   the converted value does not fit in `uint32_t`.
 
@@ -166,19 +166,19 @@ raw counts only, then convert counts in foreground/status code.
 Recommended ISR pattern:
 
 ```c
-uint32_t start_count = dspic33ak_high_res_timer_get_count();
+uint32_t start_count = nora_high_res_timer_get_count();
 
 /* measured ISR work */
 
 uint32_t elapsed_count =
-    dspic33ak_high_res_timer_elapsed_count(start_count);
+    nora_high_res_timer_elapsed_count(start_count);
 ```
 
 The foreground/status path can later call:
 
 ```c
 uint32_t elapsed_us_x10 =
-    dspic33ak_high_res_timer_count_to_us_x10(elapsed_count);
+    nora_high_res_timer_count_to_us_x10(elapsed_count);
 ```
 
 ## Non-Goals
