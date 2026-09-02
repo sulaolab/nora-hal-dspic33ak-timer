@@ -8,14 +8,8 @@ API is namespaced `nora_*` / `NORA_*`.
 
 > Want to run it on hardware first?
 > Start with [dspic33ak-hal-starter](https://github.com/sulaolab/dspic33ak-hal-starter),
-> which vendors validated snapshots of the NORA-HAL repositories and
-> provides a ready-to-build MPLAB X project for the dsPIC33AK Curiosity board.
-
-> **This repository is a published snapshot, not the development tree.** Every
-> file under `src/` is byte-identical to its counterpart in
-> `dspic33ak-hal-starter`, which is in turn byte-identical to the audio-board
-> project that runs these sources on hardware. Fixes flow *into* here from that
-> validated tree — see [docs/nora_migration.md](docs/nora_migration.md).
+> which provides a ready-to-build hardware integration for the dsPIC33AK
+> Curiosity board.
 
 This repository provides:
 
@@ -29,12 +23,8 @@ early software architecture experiments.
 
 ## Naming
 
-The public API is `nora_*` / `NORA_*`. It replaces the `dspic33ak_*` /
-`DSPIC33AK_*` namespace this repository used before 2026-08, and **there are no
-compatibility aliases** — a consumer moving to this version renames its call
-sites. For this module the rename is the *only* change to the code:
-reverse-normalising the new sources reproduces the previous ones byte for byte,
-so no signature, no behaviour and no register access differs.
+The public API is `nora_*` / `NORA_*`; there are no compatibility aliases for
+earlier public names.
 
 The chip name survives in exactly two places, both deliberate:
 
@@ -54,20 +44,14 @@ same two headers.
 
 ## Status
 
-### Original module validation
-
-This is the validation the timer *logic* rests on. It was taken on the pre-NORA
-`dspic33ak_*` API; the NORA refresh renamed identifiers without changing behaviour,
-so it still applies byte-for-byte.
+### Hardware validation
 
 Validation target:
 
 - Device: dsPIC33AK512MPS512
 - Compiler: XC-DSC v3.31.01
 - DFP: Microchip dsPIC33AK-MP DFP 1.3.185 or compatible
-- Validation project: `dspic33ak-hal-starter`
-- Validation branch: `hal-timer-integration`
-- Validation commit: `8feb1e82ca61073a6d81397e2c9095e3ea83fafe`
+- Hardware integration: `dspic33ak-hal-starter`
 - Standalone compile check:
   - `src/nora_tick_timer_dspic33ak.c` compiles for `33AK512MPS512` and
     `33AK128MC106`
