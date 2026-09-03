@@ -33,7 +33,7 @@ Integration regression checks:
 
 Additional consumer validation:
 
-- Consumer: the upstream audio project
+- Consumer: [dspic33ak-audio-dsp-sonora](https://github.com/sulaolab/dspic33ak-audio-dsp-sonora)
 - Audio/TDM load-monitor reporting continued to run through the public API.
 
 Functional integration was validated. Absolute Timer2 frequency accuracy has not

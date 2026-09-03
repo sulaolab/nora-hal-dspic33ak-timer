@@ -83,8 +83,7 @@ Scope, stated plainly: the tick timer is what every timeout in that run is measu
 against (I2C scan, console, CAN), and the 1 Hz heartbeat is the tick timer counting;
 the high-resolution timer is used for profiling. Neither has a dedicated accuracy
 measurement in that run, so the sentence above about oscilloscope characterisation
-still stands. There is no build or test in this repository — it is sources only; see
-[docs/nora_migration.md](docs/nora_migration.md) for the blob hashes.
+still stands. There is no build or test in this repository — it is sources only.
 
 ## Supported Devices
 
